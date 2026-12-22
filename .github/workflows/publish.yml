@@ -8,8 +8,25 @@ on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
 
+#
+# The steps of dart-lang/setup-dart's reusable publish workflow, written out
+# so the job can run on the self-hosted runner: that workflow fixes its own
+# jobs to ubuntu-latest. setup-dart is what fetches the OIDC token pub.dev
+# takes, so no secret is stored here either.
 jobs:
   publish:
+    # The self-hosted runner, unless the CI_RUNNER variable names another.
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || '["self-hosted"]') }}
     permissions:
-      id-token: write
-    uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1
+      contents: read
+      id-token: write # pub.dev's OIDC token
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - run: dart pub get
+      - name: Publish - dry run
+        run: dart pub publish --dry-run
+      - name: Publish to pub.dev
+        run: dart pub publish --force
