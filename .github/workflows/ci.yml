@@ -7,7 +7,10 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # The self-hosted runner, unless the CI_RUNNER variable names another. A
+    # pull request from a fork runs on GitHub's runner instead: this
+    # repository is public, and a stranger's code must not run on our machine.
+    runs-on: ${{ fromJSON(github.event.pull_request.head.repo.fork && '["ubuntu-latest"]' || vars.CI_RUNNER || '["self-hosted"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: dart-lang/setup-dart@v1
